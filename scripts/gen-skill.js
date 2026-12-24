@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { coverageLabel, loadBundledManifest, listCommands } from "../src/router.js";
-import { checkPolicy, runMode, sendStaging } from "../src/policy.js";
+import { checkPolicy, destructiveStaging, runMode, sendStaging } from "../src/policy.js";
 import { DETAIL_FIELDS, LIST_FIELDS, parseField } from "../src/shape.js";
 import { DESCRIPTION, HOME_HELP } from "../src/guide.js";
 
@@ -24,6 +24,7 @@ function note(path) {
   const env = {};
   const tty = { stdin: true, stdout: true };
   if (sendStaging(path, none, env)) return "saved as a draft unless `--allow-send`";
+  if (destructiveStaging(path, none, env)) return "preview only (`--dry-run`) unless `--allow-destructive`";
   const refusal = checkPolicy(path, none, env, tty);
   if (refusal?.error === "send blocked") return "refused unless `--allow-send`";
   if (refusal?.error === "secret output blocked") return "refused unless `--allow-secret`";
@@ -53,7 +54,7 @@ export function renderReference(manifest = loadBundledManifest()) {
     "",
     `Every command from HEY CLI ${coverageLabel(manifest)}: ${commands.length} runnable paths, including the \`login\`/\`logout\` aliases and shortcut forms such as \`box <name>\`. Run each as \`${NPX} <command> [args] [flags]\` (just \`hey-axi …\` when it is installed globally).`,
     `\`${NPX} <command> --help\` shows usage, arguments, every flag with its default, 2-3 examples and notes, offline.`,
-    "Flags every command accepts: `--account <id|all>`, `--json`, `--quiet`, `--fields <a,b|all>`, `--full`, `--ids-only`, `--count`, `--markdown`, `--html`, `--styled`, `--jq <expr>`. Unknown commands, flags and arguments, flags without a value and values of the wrong type are rejected before HEY runs (exit 2).",
+    "Flags every command accepts: `--account <id|all>`, `-P` / `--profile <name>`, `--base-url <url>`, `--json`, `--quiet`, `--fields <a,b|all>`, `--full`, `--ids-only`, `--count`, `--markdown`, `--html`, `--styled`, `--jq <expr>`. Unknown commands, flags and arguments, flags without a value and values of the wrong type are rejected before HEY runs (exit 2).",
     "",
     "| Command | What it does | Flags | hey-axi behavior |",
     "|---|---|---|---|",

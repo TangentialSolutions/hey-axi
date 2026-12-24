@@ -8,7 +8,7 @@ import { join } from "node:path";
 test("shows concise help without invoking HEY", async () => {
   const result = await new Promise((resolve) => execFile(process.execPath, ["src/hey-axi.js", "--help"], (error, stdout, stderr) => resolve({ error, stdout, stderr })));
   assert.equal(result.error, null);
-  assert.match(result.stdout, /account list/);
+  assert.match(result.stdout, /account .*list/);
   assert.equal(result.stderr, "");
 });
 

@@ -31,6 +31,7 @@ export const LIST_FIELDS = {
   "bubble list": ["id", "topic_id", "subject=name|subject", "bubbles_up=bubble_up_schedule.bubble_up_at"],
   "box list": ["id", "kind", "name"],
   search: ["topic_id", "subject", "from=messages.0.creator.name|creator.name", "at=updated_at|created_at"],
+  "thread list": ["topic_id", "subject=name|subject", "from=creator.name|from", "at=updated_at|created_at"],
   "screener list": ["id", "email_address", "subject", "topic_id"],
   "screener history": ["id", "status", "email_address=email_address|petitioner.email_address", "decided=decided|updated_at"],
   "event list": EVENTS,

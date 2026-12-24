@@ -414,7 +414,7 @@ test("move is a no-op only when HEY names the requested destination; creates sta
 test("person-only commands' examples include --interactive", () => {
   for (const path of ["tui", "mcp", "setup"]) {
     const node = listCommands(manifest.commands).find((candidate) => candidate.path === path);
-    for (const example of examplesFor(node)) assert.match(example, /--interactive|--token|--cookie/, `${path}: ${example}`);
+    for (const example of examplesFor(node)) assert.match(example, /--interactive|--token/, `${path}: ${example}`);
   }
 });
 

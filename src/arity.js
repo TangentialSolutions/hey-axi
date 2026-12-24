@@ -4,6 +4,7 @@
 //   hey thread read <thread-id> [flags]            one required argument
 //   hey seen <box-item-id>... [flags]              one or more
 //   hey journal write [date] [content] [flags]     up to two, both optional
+//   hey account name-tag <text | --off> [flags]    one argument, or --off instead
 //   hey bubble up <id>... (--now | --on <date> | --tomorrow) [flags]
 //                                                  plus exactly one of those flags
 
@@ -18,12 +19,16 @@ export function parseSynopsis(line, path) {
     return " ";
   });
   const args = [];
-  for (const token of rest.trim().split(/\s+/).filter(Boolean)) {
+  const tokens = rest.trim().match(/([<[][^>\]]+[>\]](\.\.\.)?|\S+)/g) || [];
+  for (const token of tokens) {
     if (token === "[flags]") continue;
     if (token === "<command>") return null;
     const match = token.match(/^([<[])([^>\]]+)[>\]](\.\.\.)?$/);
     if (!match) continue;
-    args.push({ name: match[2], required: match[1] === "<", variadic: Boolean(match[3]) });
+    const name = match[2];
+    const parts = name.split("|").map((part) => part.trim());
+    const altFlags = parts.filter((part) => part.startsWith("--"));
+    args.push({ name, required: match[1] === "<", variadic: Boolean(match[3]), altFlags });
   }
   return { args, oneOf };
 }
@@ -38,19 +43,29 @@ export function patternsFor(node) {
 
 const describe = (args) => args.map(({ name, required, variadic }) => `${required ? `<${name}>` : `[${name}]`}${variadic ? "..." : ""}`).join(" ");
 
-function fits(pattern, count) {
-  const min = pattern.args.filter((arg) => arg.required).length;
-  const max = pattern.args.some((arg) => arg.variadic) ? Infinity : pattern.args.length;
+function bounds(pattern, flags = new Set()) {
+  let min = 0;
+  let max = 0;
+  for (const arg of pattern.args) {
+    if (arg.altFlags?.some((flag) => flags.has(flag))) continue;
+    if (arg.required) min += 1;
+    max = arg.variadic ? Infinity : max + 1;
+  }
+  return { min, max };
+}
+
+function fits(pattern, count, flags) {
+  const { min, max } = bounds(pattern, flags);
   return count >= min && count <= max;
 }
 
 // Returns null when the positionals and one-of flag groups fit, or { error, expected }.
-export function checkArity(node, positionals, flags) {
+export function checkArity(node, positionals, flags = new Set()) {
   const patterns = patternsFor(node);
   if (!patterns.length) return null;
-  const matching = patterns.filter((pattern) => fits(pattern, positionals.length));
+  const matching = patterns.filter((pattern) => fits(pattern, positionals.length, flags));
   if (!matching.length) {
-    const most = Math.max(...patterns.map((pattern) => (pattern.args.some((arg) => arg.variadic) ? Infinity : pattern.args.length)));
+    const most = Math.max(...patterns.map((pattern) => bounds(pattern, flags).max));
     const expected = patterns.map((pattern) => describe(pattern.args)).filter(Boolean);
     if (positionals.length > most) {
       const extra = positionals.slice(most);
@@ -60,8 +75,8 @@ export function checkArity(node, positionals, flags) {
         hint: most >= 1 ? "quote text that contains spaces, e.g. \"two words\"" : undefined,
       };
     }
-    const pattern = patterns.find((candidate) => candidate.args.filter((arg) => arg.required).length > positionals.length) || patterns[0];
-    const missing = pattern.args.filter((arg) => arg.required).slice(positionals.length).map((arg) => `<${arg.name}>`);
+    const pattern = patterns.find((candidate) => bounds(candidate, flags).min > positionals.length) || patterns[0];
+    const missing = pattern.args.filter((arg) => arg.required && !arg.altFlags?.some((flag) => flags.has(flag))).slice(positionals.length).map((arg) => `<${arg.name}>`);
     return { error: `missing argument ${missing.join(" ")} for \`${node.path}\`` };
   }
   for (const group of matching[0].oneOf) {

@@ -75,6 +75,6 @@ test("thread comment on a HEY without it (older than v1.11.0) is named as outdat
   assert.equal(result.code, 1, result.stdout);
   assert.match(result.stdout, /kind: hey_outdated/);
   assert.match(result.stdout, /doesn't have the command `thread comment`/);
-  assert.match(result.stdout, /v1\.13\.1/);
+  assert.match(result.stdout, /v1\.15\.0/);
   await fake.cleanup();
 });

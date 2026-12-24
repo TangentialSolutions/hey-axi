@@ -28,10 +28,19 @@ const SECRET_COMMANDS = new Set(["auth token"]);
 // HEY_AXI_ALLOW_DESTRUCTIVE=1).
 //   what:    what the command would do, in the refusal
 //   instead: what to do first, in the refusal
+export const DRY_RUN_NOTICE = "Preview only (--dry-run). Nothing was deleted. Pass --allow-destructive (or set HEY_AXI_ALLOW_DESTRUCTIVE=1) to really delete.";
+
 const DESTRUCTIVE_COMMANDS = new Map([
   ["screener clear", {
+    safe: [],
     what: "moves everything waiting in the Screener to Trash (the whole queue for the account, every sender, not one; shared threads lose your access instead) without asking. It approves or denies no one, so those senders come back to the Screener on their next email",
     instead: "check what is waiting with `hey-axi screener list`, and decide one sender at a time with `hey-axi screener deny <clearance-id>` (or `screener approve`); to really clear the whole queue, confirm with the user, then pass --allow-destructive (or set HEY_AXI_ALLOW_DESTRUCTIVE=1)",
+  }],
+  ["message delete", {
+    safe: ["--dry-run"],
+    stage: "--dry-run",
+    what: "permanently deletes individual email messages (they do not go to Trash and cannot be restored with `hey-axi restore`)",
+    instead: "preview the selection first (the default, or pass --dry-run), confirm with the user, then pass --allow-destructive (or set HEY_AXI_ALLOW_DESTRUCTIVE=1)",
   }],
 ]);
 
@@ -51,8 +60,9 @@ const USER_ONLY = {
   tui: { reason: "it is a full-screen terminal UI", hint: "ask the user to run `hey-axi tui --interactive` in their own terminal" },
   mcp: { reason: "it is a long-running MCP server that takes over stdin/stdout", hint: "to use it as an MCP server, register `hey-axi mcp --interactive` in the agent's MCP settings", tty: false },
   setup: { reason: "it is the first-run wizard (browser sign-in and prompts)", hint: "ask the user to run `hey-axi setup --interactive` in their terminal; `hey-axi setup agents`, `setup claude` and `setup codex` run without prompts" },
-  "auth login": { reason: "it opens a browser and waits for the user", hint: "pass --token <token>, or ask the user to run `hey-axi auth login --interactive` in their terminal", unless: ["--token", "--cookie"] },
-  login: { reason: "it opens a browser and waits for the user", hint: "pass --token <token>, or ask the user to run `hey-axi login --interactive` in their terminal", unless: ["--token", "--cookie"] },
+  "auth login": { reason: "it opens a browser and waits for the user", hint: "pass --token <token>, or ask the user to run `hey-axi auth login --interactive` in their terminal", unless: ["--token"] },
+  login: { reason: "it opens a browser and waits for the user", hint: "pass --token <token>, or ask the user to run `hey-axi login --interactive` in their terminal", unless: ["--token"] },
+  "profile create": { reason: "it opens a browser and waits for the user to sign the new profile in", hint: "ask the user to run `hey-axi profile create <name> --interactive` in their terminal" },
 };
 
 const personCommand = (path, flags) => Boolean(USER_ONLY[path]) && !USER_ONLY[path].unless?.some((flag) => flags.has(flag));
@@ -121,6 +131,7 @@ const DELETES = new Map([
   ["clip delete", /\bclip/i], ["snippet delete", /\bsnippet/i], ["timetrack delete", /\b(time ?track|track|entry)/i],
   ["timetrack category delete", /\bcategor/i], ["workflow delete", /\bworkflow/i], ["workflow stage delete", /\bstage/i],
   ["set-aside group delete", /\bgroup/i], ["contact note delete", /\bnote/i],
+  ["contact group delete", /\b(contact )?group/i], ["profile delete", /\bprofile/i],
 ]);
 const GENERIC_NOT_FOUND = /^\s*(the )?((requested )?(resource|record|item|object) )?(was )?not found\.?\s*$|^\s*404\b/i;
 const ADDED = /\balready (in|on|has|have|added|labell?ed|a member|part of|belongs?)\b/i;
@@ -241,6 +252,14 @@ export function sendStaging(path, flags, env = process.env) {
   return { flag: rule.stage, notice: DRAFT_NOTICE };
 }
 
+// For a destructive command with a preview mode and no opt-in, return the flag to add so
+// HEY previews instead of deleting. Returns null when nothing needs staging.
+export function destructiveStaging(path, flags, env = process.env) {
+  const rule = DESTRUCTIVE_COMMANDS.get(path);
+  if (!rule?.stage || destructiveAllowed(flags, env) || rule.safe.some((flag) => flags.has(flag))) return null;
+  return { flag: rule.stage, notice: DRY_RUN_NOTICE };
+}
+
 // Returns null when the command may run, or a structured refusal.
 export function checkPolicy(path, flags, env = process.env, io = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY }) {
   const person = userOnly(path, flags, io);
@@ -267,14 +286,16 @@ export function checkPolicy(path, flags, env = process.env, io = { stdin: proces
     };
   }
 
-  if (DESTRUCTIVE_COMMANDS.has(path) && !destructiveAllowed(flags, env)) {
+  if (DESTRUCTIVE_COMMANDS.has(path)) {
     const rule = DESTRUCTIVE_COMMANDS.get(path);
-    return {
-      error: "destructive command blocked",
-      command: path,
-      reason: `this command ${rule.what}. hey-axi did not run it, so nothing was changed`,
-      hint: rule.instead,
-    };
+    if (!rule.stage && !destructiveAllowed(flags, env)) {
+      return {
+        error: "destructive command blocked",
+        command: path,
+        reason: `this command ${rule.what}. hey-axi did not run it, so nothing was changed`,
+        hint: rule.instead,
+      };
+    }
   }
   return null;
 }
