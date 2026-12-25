@@ -4,6 +4,26 @@ All notable changes to hey-axi. The format follows [Keep a Changelog](https://ke
 
 ## Unreleased
 
+## 0.3.6 (2026-12-24)
+
+Covers HEY CLI v1.14.0 and v1.15.0: drops removed `--cookie` sign-in, adds `restore`, named/app profile flags (`-P`/`--profile`, `profile …`), `thread list` system views, Accounts & Settings commands, and gates `message delete` as preview-only (`--dry-run`) unless `--allow-destructive` is passed. Sending rules are unchanged: nothing is sent without `--allow-send`, including from app profiles.
+
+**HEY version covered:** HEY CLI v1.15.0 (basecamp/hey-cli tag `v1.15.0` at `6d9749d`, 2026-12-14). `src/manifest.json` was regenerated from that release tag (`node scripts/check-drift.js --ref v1.15.0 --write`); its `hey_version` now reads `1.15.0`. Unreleased commits on upstream `main` after `v1.15.0` (such as `forward --draft` / `--no-attachments` from #745) are intentionally excluded until HEY ships them in a release.
+
+### Added
+- **`message delete`** (HEY v1.15.0, #727): deletes individual email messages permanently (they do not go to Trash and cannot be restored with `restore`). Without `--allow-destructive` (or `HEY_AXI_ALLOW_DESTRUCTIVE=1`), hey-axi automatically adds `--dry-run` so it only previews the selection and deletes nothing, marking the output with `deleted: false`, `dry_run: true`, and an `axi_notice` (also written to stderr). Passing `--dry-run` explicitly previews without the notice; passing `--allow-destructive` executes the deletion. `--thread` and `--from` are validated together before HEY runs.
+- **`restore <thread-id>...`** (HEY v1.14.0, #186): restores one or more email threads from Trash to active mail.
+- **Named and app profiles** (HEY v1.14.0, #644/#646/#648/#649/#654/#655): global `-P` / `--profile <name>` flag is accepted on every command and carried into suggested next-command hints alongside `--account` and `--base-url`. Adds `profile list`, `profile show`, `profile set-default`, `profile delete`, and `profile create` (`profile create` opens a browser to sign in, so it is person-only and requires `--interactive`). Sending from an app profile still requires `--allow-send`.
+- **`thread list --in <sent|spam|trash|everything>`** (HEY v1.15.0, #161): lists thread IDs (`topic_id`) from HEY's system views. `--in` is validated up front (required, one of `sent`, `spam`, `trash`, `everything`), and default list fields lead with `topic_id`.
+- **Accounts & Settings commands** (HEY v1.15.0, #712): `account settings`, `account name`, `account name-tag`, `account senders default`, `account time-format`, `account time-zone`, `account undo-send`, `account week-start`, `account autoresponder` (with `--audience` validation), `account autoresponders`, `contact group` (`create`/`delete`/`list`/`show`/`update`), `notifications` (`imbox`/`list`/`off`), `recycling` (`list`/`set`/`stop`), `redelivery` (`list`/`stop`), `share list`, and `setup grok` (#344).
+- 194 runnable command paths across 55 top-level groups (was 159 across 49).
+
+### Changed
+- **Removed dropped `--cookie` sign-in** (HEY v1.14.0, #641): removed `--cookie` from `auth login`/`login` policy, examples, docs, skill reference, and tests; passing `--cookie` now fails fast (exit 2) as an unknown flag.
+- **Arity parser** handles multi-word placeholders (`<clearance-id or email>...` on `screener approve`/`deny`) and argument-or-flag alternatives (`<text | --off>` on `account name-tag`, `<address-or-id | --last-used>` on `account senders default`).
+- Updated help text and notes from HEY v1.14.0–v1.15.0 (including Screener history/wording #666/#674, reply sender #665, and MCP error/attach notes #677/#678).
+- README, skill, and consistency tests now point to HEY CLI v1.15.0.
+
 ## 0.3.5 (2026-11-10)
 
 Adds HEY's `thread comment` and moves the catalog from HEY CLI v1.10.0 to HEY CLI v1.13.1, so the daily upstream drift check passes again. Sending rules are unchanged: nothing is sent without `--allow-send`.

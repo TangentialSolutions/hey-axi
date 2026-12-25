@@ -13,7 +13,7 @@ const tty = { stdin: true, stdout: true };
 const CLEARED = '{"ok":true,"data":{"cleared":true},"summary":"Screener cleared"}';
 
 test("screener clear is the one destructive command, refused by policy without the opt-in", () => {
-  assert.deepEqual(destructiveCommands(), ["screener clear"]);
+  assert.deepEqual(destructiveCommands(), ["screener clear", "message delete"]);
   const refusal = checkPolicy("screener clear", new Set(), {}, tty);
   assert.equal(refusal.error, "destructive command blocked");
   assert.match(refusal.reason, /everything waiting in the Screener to Trash/);

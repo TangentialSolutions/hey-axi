@@ -24,7 +24,8 @@ const waitFor = async (predicate, ms = 5000) => {
 test("commands that need a person are refused without a terminal, before HEY runs", async () => {
   const fake = await makeFakeHey({ stdout: "interactive output\n", exitCode: 3 });
   for (const path of interactivePaths()) {
-    const result = await runAxi(path.split(" "), { fake });
+    const args = path === "profile create" ? ["profile", "create", "work"] : path.split(" ");
+    const result = await runAxi(args, { fake });
     assert.equal(result.code, 2, path);
     assert.match(result.stdout, /error: needs the user/, path);
     assert.match(result.stdout, /hint: .*hey-axi/, path);

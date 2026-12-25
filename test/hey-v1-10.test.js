@@ -15,7 +15,7 @@ const REMOVE_OK = JSON.stringify({ ok: true, data: { id: 12345 }, summary: "Cont
 
 test("the manifest still has contact photo, photo set and photo remove", () => {
   // The catalog now pins a later HEY release; photo is still there.
-  assert.match(manifest.hey_version, /^1\.13\.1$/);
+  assert.match(manifest.hey_version, /^1\.15\.0$/);
   const set = resolveCommand(manifest.commands, ["contact", "photo", "set"]);
   assert.equal(set.path, "contact photo set");
   assert.deepEqual(set.node.synopsis, ["hey contact photo set <contact-id> <file> [flags]"]);
@@ -131,6 +131,6 @@ test("contact photo on a HEY older than v1.9.0 is named as outdated", async () =
   const result = await runAxi(["contact", "photo", "remove", "12345"], { fake });
   assert.equal(result.code, 1, result.stdout);
   assert.match(result.stdout, /kind: hey_outdated/);
-  assert.match(result.stdout, /hey-axi's catalog is HEY CLI v1\.13\.1/);
+  assert.match(result.stdout, /hey-axi's catalog is HEY CLI v1\.15\.0/);
   await fake.cleanup();
 });

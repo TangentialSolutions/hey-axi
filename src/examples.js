@@ -58,8 +58,8 @@ export function examplesFor(node) {
   // Destructive commands run only with --allow-destructive (after asking the user).
   const destructive = destructiveCommands().includes(node.path);
   return examples.slice(0, 3).map((example) => {
-    if (person && !/--(interactive|token|cookie)\b/.test(example)) return `${example} --interactive`;
-    if (destructive && !/--allow-destructive\b/.test(example)) return `${example} --allow-destructive`;
+    if (person && !/--(interactive|token)\b/.test(example)) return `${example} --interactive`;
+    if (destructive && !/--(allow-destructive|dry-run)\b/.test(example)) return `${example} --allow-destructive`;
     return example;
   });
 }

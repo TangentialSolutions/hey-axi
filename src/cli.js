@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { encode } from "@toon-format/toon";
 import { HEY_ALIASES, closestNames, coverageLabel, loadBundledManifest, resolveCommand } from "./router.js";
-import { STDIN_VALUE_FLAGS, checkPolicy, contentProblem, destructiveCommands, noopFor, runMode, sendCommands, sendStaging, userOnlyPaths } from "./policy.js";
+import { STDIN_VALUE_FLAGS, checkPolicy, contentProblem, destructiveCommands, destructiveStaging, noopFor, runMode, sendCommands, sendStaging, userOnlyPaths } from "./policy.js";
 import { translateFailure, cleanLine, warningLines } from "./errors.js";
 import { FLAG_RULES, RAW_OUTPUT_FLAGS, flagLabel, flagValue, hasAny, nodeValueFlags, scanArgs, stripAxiFlags, validateFlags, valueFlagSet } from "./args.js";
 import { markSent, recipientProblem } from "./send.js";
@@ -30,10 +30,11 @@ const HEY = process.env.HEY_BIN || "hey";
 const QUIET_ENV = { HEY_NONINTERACTIVE: "1", EDITOR: "false", VISUAL: "false" };
 const heyEnv = () => ({ ...process.env, ...QUIET_ENV });
 
-const ALWAYS_ALLOWED = "--help, --json, --quiet, --fields, --full, --account, --ids-only, --count, --markdown, --html, --styled, --jq, --stats, --verbose, --base-url, --allow-send, --allow-secret, --allow-destructive, --interactive";
+const ALWAYS_ALLOWED = "--help, --json, --quiet, --fields, --full, --account, --profile, -P, --ids-only, --count, --markdown, --html, --styled, --jq, --stats, --verbose, --base-url, --allow-send, --allow-secret, --allow-destructive, --interactive";
 
 const GLOBAL_HELP = [
   "--account <id|all>  linked account (default: HEY's default account)",
+  "-P, --profile <name>  named profile (default: HEY's default profile)",
   "--base-url <url>  HEY server (default: HEY's configured server)",
   "--json  the same shaped result as compact JSON (default false: TOON)",
   "--quiet  drop HEY's summary/notice/breadcrumbs/meta, keep data, count and hints (default false)",
@@ -45,7 +46,8 @@ const GLOBAL_HELP = [
 const OWN_FLAG_HELP = [
   [(path) => sendCommands().includes(path), "--allow-send  really send (default false: saved as a draft, or refused when there is no draft mode)"],
   [(path) => path === "auth token", "--allow-secret  print the token (default false: refused)"],
-  [(path) => destructiveCommands().includes(path), "--allow-destructive  really run it (default false: refused, nothing is changed)"],
+  [(path) => destructiveCommands().includes(path) && !destructiveStaging(path, new Set(), {}), "--allow-destructive  really run it (default false: refused, nothing is changed)"],
+  [(path) => Boolean(destructiveStaging(path, new Set(), {})), "--allow-destructive  really delete (default false: previewed with --dry-run, nothing is deleted)"],
   [(path) => userOnlyPaths().includes(path), "--interactive  hand HEY the terminal; for a person at a terminal (default false: refused)"],
 ];
 
@@ -73,8 +75,8 @@ function usage(manifest) {
     "                        Passed to HEY untouched; HEY's output is printed as-is",
     "  --fields a,b,c        Choose list columns (aliases from the defaults or dotted paths); --fields all keeps every field",
     "  --full                HEY's complete, untruncated result (no field selection, no truncation)",
-    "  --account <id|all>    Linked account (default: HEY's default account); also --base-url <url>, --stats, --verbose",
-    "  --interactive         Hand HEY the terminal for tui, setup, browser auth login and mcp (refused without it)",
+    "  --account <id|all>    Linked account (default: HEY's default account); also -P/--profile <name>, --base-url <url>, --stats, --verbose",
+    "  --interactive         Hand HEY the terminal for tui, setup, browser auth login, profile create and mcp (refused without it)",
     "  --help                Show this help (or `hey-axi <command> --help`)",
     "  -v, -V, --version     Print hey-axi's version (`hey-axi version` also shows HEY's)",
     "",
@@ -89,6 +91,8 @@ function usage(manifest) {
     "  auth token needs --allow-secret / HEY_AXI_ALLOW_SECRETS=1.",
     "  screener clear (trashes everything waiting in the Screener) needs --allow-destructive /",
     "  HEY_AXI_ALLOW_DESTRUCTIVE=1; without it, it is refused and nothing is changed.",
+    "  message delete (permanently deletes individual messages) is preview-only (--dry-run) unless",
+    "  --allow-destructive / HEY_AXI_ALLOW_DESTRUCTIVE=1 is passed.",
   );
   return lines.join("\n");
 }
@@ -137,6 +141,7 @@ export function commandHelp(node) {
   const content = contentProblem(node, new Set(), []);
   if (content) lines.push("", `required: ${content.error.replace("missing ", "")} (${content.hint}); HEY never opens an editor under hey-axi`);
   if (sendStaging(node.path, new Set(), {})) lines.push("", "without --allow-send (or HEY_AXI_ALLOW_SEND=1) hey-axi adds --draft: it's saved as a draft, not sent");
+  if (destructiveStaging(node.path, new Set(), {})) lines.push("", "without --allow-destructive (or HEY_AXI_ALLOW_DESTRUCTIVE=1) hey-axi adds --dry-run: it only previews, nothing is deleted");
   return lines.join("\n");
 }
 
@@ -336,8 +341,8 @@ if (args[0] === "setup" && args[1] === "scope") {
 }
 
 const first = scanArgs(args, valueFlagSet(manifest.commands));
-for (const name of ["account", "base-url"]) {
-  const value = flagValue(args, name);
+for (const [name, short] of [["account"], ["base-url"], ["profile", "P"]]) {
+  const value = flagValue(args, name, short);
   if (value !== undefined) helpCarry.push(`--${name}`, shellWord(value));
 }
 if (first.words[0] === "setup" && first.words[1] === "hooks") {
@@ -466,8 +471,8 @@ const fields = fieldsArg === undefined ? null : fieldsArg.trim() === "all" ? "al
 const commandLine = ["hey-axi", ...stripAxiFlags(args).filter((arg) => arg !== "--json" && arg !== "--quiet")].map(shellWord).join(" ");
 // Selectors to carry into suggested commands.
 const carry = [];
-for (const name of ["account", "base-url"]) {
-  const value = flagValue(args, name);
+for (const [name, short] of [["account"], ["base-url"], ["profile", "P"]]) {
+  const value = flagValue(args, name, short);
   if (value !== undefined) carry.push(`--${name}`, shellWord(value));
 }
 const pageFlags = (node.flags || []).map((flag) => flag.name).filter((name) => ["all", "page", "limit"].includes(name));
@@ -480,10 +485,20 @@ if (staging) {
   process.stderr.write(`hey-axi: ${staging.notice}\n`);
 }
 
-// Put hey-axi's "saved as a draft, not sent" marker at the top of the result.
+// message delete without a destructive opt-in: preview with --dry-run instead of deleting.
+const previewing = destructiveStaging(path, flags);
+if (previewing) {
+  heyArgs.push(previewing.flag);
+  command.push(previewing.flag);
+  process.stderr.write(`hey-axi: ${previewing.notice}\n`);
+}
+
+// Put hey-axi's "saved as a draft" or "preview only" marker at the top of the result.
 function markStaged(parsed) {
-  if (!staging) return parsed;
-  const marker = { sent: false, saved_as: "draft", axi_notice: staging.notice };
+  if (!staging && !previewing) return parsed;
+  const marker = staging
+    ? { sent: false, saved_as: "draft", axi_notice: staging.notice }
+    : { deleted: false, dry_run: true, axi_notice: previewing.notice };
   if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
     const { ok, ...rest } = parsed;
     return ok === undefined ? { ...marker, ...rest } : { ok, ...marker, ...rest };

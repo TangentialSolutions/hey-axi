@@ -15,9 +15,9 @@ function flag(path, name) {
   return (node.flags || []).find((entry) => entry.name === name);
 }
 
-test("the manifest pins HEY CLI v1.13.1 and names the new mcp and reply flags", () => {
-  assert.equal(manifest.hey_version, "1.13.1");
-  assert.equal(coverageLabel(manifest), "v1.13.1");
+test("the manifest pins HEY CLI v1.15.0 and still names the mcp and reply flags from v1.13.1", () => {
+  assert.equal(manifest.hey_version, "1.15.0");
+  assert.equal(coverageLabel(manifest), "v1.15.0");
   for (const path of ["auth login", "login"]) {
     const mcp = flag(path, "mcp");
     assert.equal(mcp.default, "false", path);

@@ -5,12 +5,12 @@ import { loadBundledManifest, resolveCommand, listCommands, normalizeCatalog, is
 const manifest = loadBundledManifest();
 const resolve = (line) => resolveCommand(manifest.commands, line.split(" "));
 
-test("bundled manifest is a snapshot of `hey commands --json` + per-command help from HEY CLI v1.13.1", () => {
-  assert.match(manifest.source, /^hey commands --json \+ hey <command> --help \(basecamp\/hey-cli v1\.13\.1\)$/);
-  assert.equal(manifest.hey_version, "1.13.1");
-  assert.equal(manifest.hey_commit, "d8cb8eba41853eb913be29184f4a0061d13b1db5");
-  assert.equal(manifest.hey_commit_date, "2026-11-09");
-  assert.equal(manifest.commands.length, 49);
+test("bundled manifest is a snapshot of `hey commands --json` + per-command help from HEY CLI v1.15.0", () => {
+  assert.match(manifest.source, /^hey commands --json \+ hey <command> --help \(basecamp\/hey-cli v1\.15\.0\)$/);
+  assert.equal(manifest.hey_version, "1.15.0");
+  assert.equal(manifest.hey_commit, "6d9749d677318e27271d32629d79841d07befd2c");
+  assert.equal(manifest.hey_commit_date, "2026-12-14");
+  assert.equal(manifest.commands.length, 55);
 });
 
 test("every runnable command in the manifest resolves to itself", () => {
@@ -19,7 +19,7 @@ test("every runnable command in the manifest resolves to itself", () => {
   // photo set/remove from v1.9.0 + thread comment from v1.11.0) + 2 aliases
   // (login, logout) + 5 shortcut groups + 3 groups HEY also runs on their own
   // (set-aside, set-aside group, skill).
-  assert.equal(runnable.length, 159);
+  assert.equal(runnable.length, 194);
   for (const node of runnable) {
     const result = resolve(node.path);
     assert.equal(result.error, undefined, node.path);

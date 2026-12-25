@@ -1,8 +1,8 @@
 {
- "source": "hey commands --json + hey <command> --help (basecamp/hey-cli v1.13.1)",
- "hey_version": "1.13.1",
- "hey_commit": "d8cb8eba41853eb913be29184f4a0061d13b1db5",
- "hey_commit_date": "2026-11-09",
+ "source": "hey commands --json + hey <command> --help (basecamp/hey-cli v1.15.0)",
+ "hey_version": "1.15.0",
+ "hey_commit": "6d9749d677318e27271d32629d79841d07befd2c",
+ "hey_commit_date": "2026-12-14",
  "commands": [
   {
    "name": "account",
@@ -10,6 +10,63 @@
    "short": "List and select linked mail accounts",
    "notes": "Linked accounts share the current login. Use list to discover IDs and use <id|all> to persist the default mail filter; --account overrides it for one invocation.",
    "subcommands": [
+    {
+     "name": "autoresponder",
+     "path": "account autoresponder",
+     "short": "Show, turn on or turn off the selected account's autoresponder",
+     "notes": "Acts on the account --account selects, or the only linked account. show (the default) answers HEY's autoresponder with its content as HTML. on and off take --message (Markdown) and --audience (screened_only or screened_and_new_contacts); a field not given stays as it is. hey account autoresponders lists every linked account's.",
+     "flags": [
+      {
+       "name": "audience",
+       "value": true,
+       "type": "string",
+       "desc": "Who it answers: screened_only or screened_and_new_contacts",
+       "default": ""
+      },
+      {
+       "name": "message",
+       "value": true,
+       "type": "string",
+       "desc": "The reply, as Markdown",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey account autoresponder [show|on|off] [flags]"
+     ],
+     "examples": [
+      "hey account autoresponder",
+      "hey account autoresponder on --message \"Away until Monday.\"",
+      "hey account autoresponder on --audience screened_only"
+     ]
+    },
+    {
+     "name": "autoresponders",
+     "path": "account autoresponders",
+     "short": "List the autoresponder of every linked account",
+     "notes": "Every linked account's, whatever --account selects. Change one with hey account autoresponder on|off --account <account_id>. --page continues from the next_page cursor of an earlier listing.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (up to 100 pages)",
+       "default": "false"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey account autoresponders [flags]"
+     ],
+     "examples": [
+      "hey account autoresponders",
+      "hey account autoresponders --all --json"
+     ]
+    },
     {
      "name": "list",
      "path": "account list",
@@ -19,16 +76,120 @@
      ]
     },
     {
+     "name": "name",
+     "path": "account name",
+     "short": "Change your name in the selected linked account",
+     "notes": "Changes the name people see on mail from the account --account selects, or the only linked account. With All Accounts selected and several linked accounts it is a usage error. HEY refuses a name change it blocks, and then changes nothing.",
+     "synopsis": [
+      "hey account name <name> [flags]"
+     ],
+     "examples": [
+      "hey account name \"Ada Lovelace\"",
+      "hey account name \"Ada\" --account 12345"
+     ]
+    },
+    {
+     "name": "name-tag",
+     "path": "account name-tag",
+     "short": "Set or turn off your name tag in the selected linked account",
+     "notes": "The name tag is the line HEY adds under your name on mail you send from the account --account selects, or the only linked account. The text is Markdown. --off hides the name tag and keeps its text.",
+     "flags": [
+      {
+       "name": "off",
+       "desc": "Hide the name tag",
+       "default": "false"
+      }
+     ],
+     "synopsis": [
+      "hey account name-tag <text | --off> [flags]"
+     ],
+     "examples": [
+      "hey account name-tag \"Founder, Example Co.\"",
+      "hey account name-tag --off"
+     ]
+    },
+    {
      "name": "senders",
      "path": "account senders",
      "short": "List configured sender addresses",
      "notes": "Lists sender IDs, account IDs, email addresses, and account-default flags. --account limits the list; use an email or sender ID with compose --from, reply --from or draft edit --from. Does not change the default.",
+     "subcommands": [
+      {
+       "name": "default",
+       "path": "account senders default",
+       "short": "Choose the address new mail goes out from",
+       "notes": "Identity-wide: one default for every linked account. Takes a sender ID or address from hey account senders; --last-used sends from the address last used instead. Answers default_sender, null for --last-used.",
+       "flags": [
+        {
+         "name": "last-used",
+         "desc": "Send from the address last used",
+         "default": "false"
+        }
+       ],
+       "synopsis": [
+        "hey account senders default <address-or-id | --last-used> [flags]"
+       ],
+       "examples": [
+        "hey account senders default billing@example.com",
+        "hey account senders default --last-used"
+       ]
+      }
+     ],
      "synopsis": [
-      "hey account senders [flags]"
+      "hey account senders [flags]",
+      "hey account senders <command> [flags]"
      ],
      "examples": [
       "hey account senders",
       "hey account senders --account 12345 --json"
+     ]
+    },
+    {
+     "name": "settings",
+     "path": "account settings",
+     "short": "Show the identity's date, time and sending settings",
+     "notes": "Identity-wide, whatever --account selects: time_zone and auto_time_zone, time_format (12h or 24h), week_start, undo_send and default_sender, which is null when mail goes out from the address last used. Change them with hey account time-zone, time-format, week-start, undo-send and senders default.",
+     "synopsis": [
+      "hey account settings [flags]"
+     ],
+     "examples": [
+      "hey account settings",
+      "hey account settings --json"
+     ]
+    },
+    {
+     "name": "time-format",
+     "path": "account time-format",
+     "short": "Show times on a 12-hour or 24-hour clock",
+     "synopsis": [
+      "hey account time-format <12h|24h> [flags]"
+     ],
+     "examples": [
+      "hey account time-format 24h"
+     ]
+    },
+    {
+     "name": "time-zone",
+     "path": "account time-zone",
+     "short": "Set the time zone, or follow the computer's",
+     "notes": "auto turns automatic time zone on, keeping the stored zone; a zone name such as Europe/Zagreb turns it off and stores that zone. HEY checks the zone name.",
+     "synopsis": [
+      "hey account time-zone <zone|auto> [flags]"
+     ],
+     "examples": [
+      "hey account time-zone Europe/Zagreb",
+      "hey account time-zone auto"
+     ]
+    },
+    {
+     "name": "undo-send",
+     "path": "account undo-send",
+     "short": "Turn undo send on or off",
+     "synopsis": [
+      "hey account undo-send <on|off> [flags]"
+     ],
+     "examples": [
+      "hey account undo-send off"
      ]
     },
     {
@@ -41,6 +202,17 @@
      "examples": [
       "hey account use 12345",
       "hey account use all"
+     ]
+    },
+    {
+     "name": "week-start",
+     "path": "account week-start",
+     "short": "Choose the day calendar weeks start on",
+     "synopsis": [
+      "hey account week-start <day> [flags]"
+     ],
+     "examples": [
+      "hey account week-start monday"
      ]
     }
    ],
@@ -113,20 +285,13 @@
    "name": "auth",
    "path": "auth",
    "short": "Sign in, sign out, and check login status",
-   "notes": "Data commands reuse stored credentials and refresh expiring OAuth tokens themselves, so run the data command without an auth preflight. Use hey auth status --json only when an explicit check is needed. Never run hey auth login unattended: the browser flow waits for a person, and --token or --cookie is for a human handing over a credential, not something an agent runs on its own. A data command that exits 3 with code auth has no usable credentials; report it rather than signing in.",
+   "notes": "Data commands reuse stored credentials and refresh expiring OAuth tokens themselves, so run the data command without an auth preflight. Use hey auth status --json only when an explicit check is needed. Never run hey auth login unattended: the browser flow waits for a person, and --token is for a human handing over a credential, not something an agent runs on its own. A data command that exits 3 with code auth has no usable credentials; report it rather than signing in.",
    "subcommands": [
     {
      "name": "login",
      "path": "auth login",
      "short": "Authenticate with the HEY server",
      "flags": [
-      {
-       "name": "cookie",
-       "value": true,
-       "type": "string",
-       "desc": "Session cookie value from browser (__Host-session_token, or session_token)",
-       "default": ""
-      },
       {
        "name": "mcp",
        "desc": "Sign in hey mcp with its own credential (read, write and send)",
@@ -151,7 +316,7 @@
      "examples": [
       "hey auth login",
       "hey auth login --token YOUR_BEARER_TOKEN",
-      "hey auth login --cookie SESSION_COOKIE_VALUE"
+      "hey auth login --no-browser"
      ]
     },
     {
@@ -185,7 +350,7 @@
      "name": "status",
      "path": "auth status",
      "short": "Show authentication status",
-     "notes": "Use it when the user asks for authentication status or when an explicit check helps diagnose a failed command, not as a preflight. It reports stored credentials without contacting HEY and changes nothing, so authenticated true does not prove HEY still accepts them. JSON answers authenticated, base_url, mail_account, account_source and install_id; method env_var when HEY_TOKEN is set; otherwise storage (keyring or file), auth_type, and expires_at, expired and refresh_available for a token. An expired token with refresh_available is refreshed by the next data command. mcp reports hey mcp's own sign-in the same way, with its scope and can_send; HEY_TOKEN never stands in for it.",
+     "notes": "Use it when the user asks for authentication status or when an explicit check helps diagnose a failed command, not as a preflight. It reports stored credentials without contacting HEY and changes nothing, so authenticated true does not prove HEY still accepts them. JSON answers authenticated, base_url, mail_account, account_source and install_id; method env_var when HEY_TOKEN is set; otherwise storage (keyring or file), auth_type, and expires_at, expired and refresh_available for a token. An expired or missing access token with refresh_available is renewed by the next data command. sign_in_required explains an obsolete cookie-only sign-in and how to replace it. mcp reports hey mcp's own sign-in the same way, with its scope and can_send; HEY_TOKEN never stands in for it.",
      "synopsis": [
       "hey auth status [flags]"
      ]
@@ -1042,7 +1207,7 @@
      "name": "deliver",
      "path": "contact deliver",
      "short": "Choose where a contact's email arrives",
-     "notes": "Use a contact ID from `hey contact list`, not a clearance ID, box item ID, box ID, or email address. Pass the exact --to token: imbox, feed, papertrail, or screened-out. screened-out is the deny/block choice.",
+     "notes": "Use a contact ID from `hey contact list`, not a clearance ID, box item ID, box ID, or email address. Pass the exact --to token: imbox, feed, papertrail, or screened-out. screened-out is the deny/block choice. On a profile answered by the HEY app, which does not answer contact deliver, screen a sender out with `hey screener deny <email>`, which takes a sender already screened in too.",
      "flags": [
       {
        "name": "to",
@@ -1058,6 +1223,134 @@
      "examples": [
       "hey contact deliver 12345 --to feed",
       "hey contact deliver 12345 --to screened-out"
+     ]
+    },
+    {
+     "name": "group",
+     "path": "contact group",
+     "short": "Manage contact groups",
+     "notes": "Contact groups belong to one linked account: the one --account selects, or the only linked account. A group addresses mail to all of its contacts at once. Group IDs come from hey contact group list; contacts are given by email address.",
+     "subcommands": [
+      {
+       "name": "create",
+       "path": "contact group create",
+       "short": "Create a contact group",
+       "notes": "Repeat --contact for each email address, at most 1,000. Answers the group HEY created, with its id.",
+       "flags": [
+        {
+         "name": "contact",
+         "value": true,
+         "type": "strings",
+         "desc": "Email address of a contact to add (repeatable)",
+         "default": "[]"
+        }
+       ],
+       "synopsis": [
+        "hey contact group create <name> [flags]"
+       ],
+       "examples": [
+        "hey contact group create \"Book club\" --contact jason@example.com --contact david@example.com"
+       ]
+      },
+      {
+       "name": "delete",
+       "path": "contact group delete",
+       "short": "Delete a group of contacts",
+       "notes": "Deletes the group for good. Its contacts stay.",
+       "synopsis": [
+        "hey contact group delete <id> [flags]"
+       ],
+       "examples": [
+        "hey contact group delete 123"
+       ]
+      },
+      {
+       "name": "list",
+       "path": "contact group list",
+       "short": "List contact groups",
+       "notes": "By name, with each group's contacts_count. --page continues from the next_page cursor of an earlier listing.",
+       "flags": [
+        {
+         "name": "all",
+         "desc": "Fetch all results (up to 100 pages)",
+         "default": "false"
+        },
+        {
+         "name": "page",
+         "value": true,
+         "type": "string",
+         "desc": "Continue from a next_page cursor",
+         "default": ""
+        }
+       ],
+       "synopsis": [
+        "hey contact group list [flags]"
+       ],
+       "examples": [
+        "hey contact group list",
+        "hey contact group list --all --json"
+       ]
+      },
+      {
+       "name": "show",
+       "path": "contact group show",
+       "short": "Show a contact group and its contacts",
+       "notes": "Answers contact_group and contacts, in the order they were added. --page and --all page the contacts; --page continues from the next_page cursor of an earlier read.",
+       "flags": [
+        {
+         "name": "all",
+         "desc": "Fetch all results (up to 100 pages)",
+         "default": "false"
+        },
+        {
+         "name": "page",
+         "value": true,
+         "type": "string",
+         "desc": "Continue from a next_page cursor",
+         "default": ""
+        }
+       ],
+       "synopsis": [
+        "hey contact group show <id> [flags]"
+       ],
+       "examples": [
+        "hey contact group show 123",
+        "hey contact group show 123 --all --json"
+       ]
+      },
+      {
+       "name": "update",
+       "path": "contact group update",
+       "short": "Rename a contact group or replace its contacts",
+       "notes": "At least one of --name or --contact. Repeating --contact replaces every contact in the group with the addresses given; --contact= empties the group. To add one contact, read the group with hey contact group show --all and give all of them.",
+       "flags": [
+        {
+         "name": "contact",
+         "value": true,
+         "type": "strings",
+         "desc": "Email address of a contact to keep in the group (repeatable; replaces them all)",
+         "default": "[]"
+        },
+        {
+         "name": "name",
+         "value": true,
+         "type": "string",
+         "desc": "New name",
+         "default": ""
+        }
+       ],
+       "synopsis": [
+        "hey contact group update <id> [flags]"
+       ],
+       "examples": [
+        "hey contact group update 123 --name \"Close family\"",
+        "hey contact group update 123 --contact jason@example.com --contact david@example.com",
+        "hey contact group update 123 --contact="
+       ]
+      }
+     ],
+     "synopsis": [
+      "hey contact group <command> [flags]"
      ]
     },
     {
@@ -2441,13 +2734,6 @@
    "short": "Authenticate with the HEY server",
    "flags": [
     {
-     "name": "cookie",
-     "value": true,
-     "type": "string",
-     "desc": "Session cookie value from browser (__Host-session_token, or session_token)",
-     "default": ""
-    },
-    {
      "name": "mcp",
      "desc": "Sign in hey mcp with its own credential (read, write and send)",
      "default": "false"
@@ -2471,7 +2757,7 @@
    "examples": [
     "hey login",
     "hey login --token YOUR_BEARER_TOKEN",
-    "hey login --cookie SESSION_COOKIE_VALUE"
+    "hey login --no-browser"
    ]
   },
   {
@@ -2517,6 +2803,52 @@
    ]
   },
   {
+   "name": "message",
+   "path": "message",
+   "short": "Delete individual email messages",
+   "notes": "Use message delete with entry IDs from hey thread read, or --thread and --from for one sender in one thread. Use hey trash for whole threads and hey draft delete for drafts.",
+   "subcommands": [
+    {
+     "name": "delete",
+     "path": "message delete",
+     "short": "Delete individual messages, not whole threads",
+     "notes": "Takes entry IDs from hey thread read, never topic_id or box item IDs. Alternatively --thread and --from select an exact From email address in one thread; both flags are required and cannot be combined with IDs. Sent mail uses the non-default sender address when present, otherwise the creator's address. Display names, recipients and received_via addresses are not matched. --dry-run returns messages with their IDs, thread IDs, From addresses, subjects and dates, without any DELETE request. Each invocation reads a new selection; use explicit IDs to act on exactly the messages in a preview. An incomplete read or an obvious whole-thread selection is refused, but thread preservation is not guaranteed. Shared-thread deletion removes messages for everyone with access. Writes are sequential, not transactional: on error meta.deleted_ids names acknowledged deletions, meta.unconfirmed_id the request whose outcome is uncertain, and meta.not_attempted_ids the remainder. Read the thread before retrying. Saved drafts have hey draft delete; this command selects indexed email entries only.",
+     "flags": [
+      {
+       "name": "dry-run",
+       "desc": "Preview the selected messages without deleting anything",
+       "default": "false"
+      },
+      {
+       "name": "from",
+       "value": true,
+       "type": "string",
+       "desc": "Exact From email address in that thread (requires --thread)",
+       "default": ""
+      },
+      {
+       "name": "thread",
+       "value": true,
+       "type": "string",
+       "desc": "Thread ID to select messages from (requires --from)",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey message delete [entry-id]... [flags]"
+     ],
+     "examples": [
+      "hey message delete 67890 --dry-run",
+      "hey message delete 67890 67891",
+      "hey message delete --thread 12345 --from jane@example.com --dry-run"
+     ]
+    }
+   ],
+   "synopsis": [
+    "hey message <command> [flags]"
+   ]
+  },
+  {
    "name": "move",
    "path": "move",
    "short": "Move email threads to another box",
@@ -2537,6 +2869,289 @@
     "hey move 12345 --to feed",
     "hey move 12345 67890 --to imbox",
     "hey move 12345 --to 987"
+   ]
+  },
+  {
+   "name": "notifications",
+   "path": "notifications",
+   "short": "Manage push notifications",
+   "notes": "Lists what sends you push notifications: the Imbox, on or off, on the first page, then every thread, contact, domain and collection with its bell on. Turn one off with hey notifications off <notifiable_sgid>, and the Imbox with hey notifications imbox on|off. A thread's or contact's bell cannot be turned on here: no thread or contact read gives its notifiable_sgid, so that is done in HEY. --page continues from the next_page cursor of an earlier listing.",
+   "flags": [
+    {
+     "name": "all",
+     "desc": "Fetch all results (up to 100 pages)",
+     "default": "false"
+    },
+    {
+     "name": "page",
+     "value": true,
+     "type": "string",
+     "desc": "Continue from a next_page cursor",
+     "default": ""
+    }
+   ],
+   "subcommands": [
+    {
+     "name": "imbox",
+     "path": "notifications imbox",
+     "short": "Turn push notifications for new mail in the Imbox on or off",
+     "synopsis": [
+      "hey notifications imbox <on|off> [flags]"
+     ],
+     "examples": [
+      "hey notifications imbox off"
+     ]
+    },
+    {
+     "name": "list",
+     "path": "notifications list",
+     "short": "List what sends you push notifications",
+     "notes": "Lists what sends you push notifications: the Imbox, on or off, on the first page, then every thread, contact, domain and collection with its bell on. Turn one off with hey notifications off <notifiable_sgid>, and the Imbox with hey notifications imbox on|off. A thread's or contact's bell cannot be turned on here: no thread or contact read gives its notifiable_sgid, so that is done in HEY. --page continues from the next_page cursor of an earlier listing.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (up to 100 pages)",
+       "default": "false"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey notifications list [flags]"
+     ],
+     "examples": [
+      "hey notifications",
+      "hey notifications list --all --json"
+     ]
+    },
+    {
+     "name": "off",
+     "path": "notifications off",
+     "short": "Stop push notifications from a thread, contact, domain or collection",
+     "notes": "Takes a notifiable_sgid from hey notifications. Turning a bell back on is done in HEY, except the Imbox's: hey notifications imbox on.",
+     "synopsis": [
+      "hey notifications off <notifiable_sgid> [flags]"
+     ],
+     "examples": [
+      "hey notifications off BAh7CEkiCGdpZAY6BkVU..."
+     ]
+    }
+   ],
+   "synopsis": [
+    "hey notifications [flags]",
+    "hey notifications <command> [flags]"
+   ],
+   "examples": [
+    "hey notifications",
+    "hey notifications list --all --json"
+   ]
+  },
+  {
+   "name": "profile",
+   "path": "profile",
+   "short": "Manage named profiles",
+   "notes": "A profile is a named server, mail account and credential. Pass -P <name> (or set HEY_PROFILE) to run any command as that profile; with several profiles and no default_profile, a command without one exits 1 naming the profiles. profile create signs in through the browser, so never run it unattended. JSON answers carry meta.profile when a profile is active.",
+   "subcommands": [
+    {
+     "name": "create",
+     "path": "profile create",
+     "short": "Create a new profile",
+     "flags": [
+      {
+       "name": "account",
+       "value": true,
+       "type": "string",
+       "desc": "Linked mail account ID or all",
+       "default": ""
+      },
+      {
+       "name": "base-url",
+       "value": true,
+       "type": "string",
+       "desc": "HEY server URL (default: https://app.hey.com)",
+       "default": ""
+      },
+      {
+       "name": "no-browser",
+       "desc": "Don't open browser, print URL instead",
+       "default": "false"
+      }
+     ],
+     "synopsis": [
+      "hey profile create <name> [flags]"
+     ]
+    },
+    {
+     "name": "delete",
+     "path": "profile delete",
+     "short": "Delete a profile",
+     "synopsis": [
+      "hey profile delete <name> [flags]"
+     ]
+    },
+    {
+     "name": "list",
+     "path": "profile list",
+     "short": "List all profiles",
+     "synopsis": [
+      "hey profile list [flags]"
+     ]
+    },
+    {
+     "name": "set-default",
+     "path": "profile set-default",
+     "short": "Set the default profile",
+     "synopsis": [
+      "hey profile set-default <name> [flags]"
+     ]
+    },
+    {
+     "name": "show",
+     "path": "profile show",
+     "short": "Show profile details",
+     "synopsis": [
+      "hey profile show [name] [flags]"
+     ]
+    }
+   ],
+   "synopsis": [
+    "hey profile <command> [flags]"
+   ]
+  },
+  {
+   "name": "recycling",
+   "path": "recycling",
+   "short": "Manage which mail HEY deletes once it is old",
+   "notes": "Recycling deletes a sender's mail once it is older than a period. Acts on the linked account --account selects, or the only linked account. Lists The Feed, the contacts and domains recycled, and on the first page the heavy senders HEY suggests recycling (suggested). hey recycling set and stop take the recyclable_sgid from here, or feed. --page continues from the next_page cursor of an earlier listing.",
+   "flags": [
+    {
+     "name": "all",
+     "desc": "Fetch all results (up to 100 pages)",
+     "default": "false"
+    },
+    {
+     "name": "page",
+     "value": true,
+     "type": "string",
+     "desc": "Continue from a next_page cursor",
+     "default": ""
+    }
+   ],
+   "subcommands": [
+    {
+     "name": "list",
+     "path": "recycling list",
+     "short": "List what HEY recycles",
+     "notes": "Recycling deletes a sender's mail once it is older than a period. Acts on the linked account --account selects, or the only linked account. Lists The Feed, the contacts and domains recycled, and on the first page the heavy senders HEY suggests recycling (suggested). hey recycling set and stop take the recyclable_sgid from here, or feed. --page continues from the next_page cursor of an earlier listing.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (up to 100 pages)",
+       "default": "false"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey recycling list [flags]"
+     ],
+     "examples": [
+      "hey recycling",
+      "hey recycling list --all --json"
+     ]
+    },
+    {
+     "name": "set",
+     "path": "recycling set",
+     "short": "Recycle a sender's or The Feed's mail after a period",
+     "notes": "The period is 1_hour, 1_day, 30_days, 60_days, 90_days or 2_years. Takes a recyclable_sgid from hey recycling, or feed for The Feed.",
+     "synopsis": [
+      "hey recycling set <recyclable_sgid|feed> <period> [flags]"
+     ],
+     "examples": [
+      "hey recycling set feed 30_days",
+      "hey recycling set BAh7CEkiCGdpZAY6BkVU... 90_days"
+     ]
+    },
+    {
+     "name": "stop",
+     "path": "recycling stop",
+     "short": "Stop recycling a sender's or The Feed's mail",
+     "notes": "Takes a recyclable_sgid from hey recycling, or feed for The Feed. Mail already recycled is gone.",
+     "synopsis": [
+      "hey recycling stop <recyclable_sgid|feed> [flags]"
+     ],
+     "examples": [
+      "hey recycling stop BAh7CEkiCGdpZAY6BkVU..."
+     ]
+    }
+   ],
+   "synopsis": [
+    "hey recycling [flags]",
+    "hey recycling <command> [flags]"
+   ],
+   "examples": [
+    "hey recycling",
+    "hey recycling list --all --json"
+   ]
+  },
+  {
+   "name": "redelivery",
+   "path": "redelivery",
+   "short": "Manage automatic redelivery",
+   "notes": "Automatic redelivery forwards a sender's mail on to another address as it arrives. It is set up in HEY; list shows where mail goes and stop ends it, by the id from list.",
+   "subcommands": [
+    {
+     "name": "list",
+     "path": "redelivery list",
+     "short": "List the senders whose mail HEY redelivers",
+     "notes": "Newest first, across every linked account. --page continues from the next_page cursor of an earlier listing.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (up to 100 pages)",
+       "default": "false"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey redelivery list [flags]"
+     ],
+     "examples": [
+      "hey redelivery list",
+      "hey redelivery list --all --json"
+     ]
+    },
+    {
+     "name": "stop",
+     "path": "redelivery stop",
+     "short": "Stop redelivering a sender's mail",
+     "synopsis": [
+      "hey redelivery stop <id> [flags]"
+     ],
+     "examples": [
+      "hey redelivery stop 21"
+     ]
+    }
+   ],
+   "synopsis": [
+    "hey redelivery <command> [flags]"
    ]
   },
   {
@@ -2621,6 +3236,19 @@
    ]
   },
   {
+   "name": "restore",
+   "path": "restore",
+   "short": "Restore email threads from Trash",
+   "notes": "Accepts one or more thread IDs, not box item IDs. Use topic_id from hey thread list --in trash or hey search --in trash. A trashed thread has no box item ID. Only restores threads currently in Trash.",
+   "synopsis": [
+    "hey restore <thread-id>... [flags]"
+   ],
+   "examples": [
+    "hey restore 12345",
+    "hey restore 12345 67890"
+   ]
+  },
+  {
    "name": "screener",
    "path": "screener",
    "short": "Decide who gets to email you",
@@ -2630,7 +3258,7 @@
      "name": "approve",
      "path": "screener approve",
      "short": "Let a sender through",
-     "notes": "Clearance IDs come from `hey screener list`, not contact IDs. --box and --seen apply to one sender at a time; several IDs go through the bulk endpoint, which takes neither. Reverse with `hey screener deny <id>`.",
+     "notes": "Clearance IDs come from `hey screener list`, not contact IDs; the sender's email address works too, looked up among those waiting and then those already screened (not found is exit 2). --box and --seen apply to one sender at a time; several IDs go through the bulk endpoint, which takes neither. Reverse with `hey screener deny <id>`.",
      "flags": [
       {
        "name": "box",
@@ -2646,12 +3274,12 @@
       }
      ],
      "synopsis": [
-      "hey screener approve <clearance-id>... [flags]"
+      "hey screener approve <clearance-id or email>... [flags]"
      ],
      "examples": [
       "hey screener approve 12345",
-      "hey screener approve 12345 --box \"The Feed\"",
-      "hey screener approve 12345 --seen"
+      "hey screener approve priya@example.com",
+      "hey screener approve 12345 --box \"The Feed\""
      ]
     },
     {
@@ -2671,7 +3299,7 @@
      "name": "deny",
      "path": "screener deny",
      "short": "Turn a sender away",
-     "notes": "Clearance IDs come from `hey screener list`, not contact IDs. --spam also marks what they already sent as spam and, for a single ID, trains HEY's filter on it, which is harder to undo than denying; several IDs go through HEY's bulk endpoint, which does not train. Reverse with `hey screener approve <id>`.",
+     "notes": "Clearance IDs come from `hey screener list`, not contact IDs; the sender's email address works too, looked up among those waiting and then those already screened (not found is exit 2). --spam also marks what they already sent as spam and, for a single ID, trains HEY's filter on it, which is harder to undo than denying; several IDs go through HEY's bulk endpoint, which does not train. Reverse with `hey screener approve <id>`. Tell the person the sender is screened out, HEY's own words and where they find them, and that what the sender already sent left the Imbox, the Feed and the Paper Trail with them, never that it is still there.",
      "flags": [
       {
        "name": "spam",
@@ -2680,12 +3308,12 @@
       }
      ],
      "synopsis": [
-      "hey screener deny <clearance-id>... [flags]"
+      "hey screener deny <clearance-id or email>... [flags]"
      ],
      "examples": [
       "hey screener deny 12345",
-      "hey screener deny 12345 67890",
-      "hey screener deny 12345 --spam"
+      "hey screener deny offers@example.com",
+      "hey screener deny 12345 67890"
      ]
     },
     {
@@ -2720,7 +3348,7 @@
      "name": "list",
      "path": "screener list",
      "short": "List the senders waiting to be screened",
-     "notes": "Returns clearance IDs with the sender and the subject of what they sent. Feed the ID to `hey screener approve` or `hey screener deny`, and topic_id to `hey thread read` to read the thread first. Use --count for the number alone, which is a much cheaper request. --page continues from the next_page cursor of an earlier listing.",
+     "notes": "Only senders still waiting — those already decided on, including any just approved or denied, are listed by `hey screener history`, the place to verify a decision. Returns clearance IDs with the sender and the subject of what they sent. Feed the ID to `hey screener approve` or `hey screener deny`, and topic_id to `hey thread read` to read the thread first. Use --count for the number alone, which is a much cheaper request. --page continues from the next_page cursor of an earlier listing.",
      "flags": [
       {
        "name": "all",
@@ -3081,7 +3709,7 @@
      "name": "agents",
      "path": "setup agents",
      "short": "Install or remove HEY coding-agent integrations",
-     "notes": "Never prompts. Set HEY_SETUP_AGENT=claude|codex|all|none to choose; unset auto-detects a single agent. --remove uninstalls HEY's managed agent integrations.",
+     "notes": "Never prompts. Set HEY_SETUP_AGENT=claude|codex|grok|all|none to choose; unset auto-detects a single agent. --remove uninstalls HEY's managed agent integrations.",
      "flags": [
       {
        "name": "remove",
@@ -3112,10 +3740,19 @@
      ]
     },
     {
+     "name": "grok",
+     "path": "setup grok",
+     "short": "Connect Grok to HEY",
+     "notes": "Non-interactive when output is piped or --json is set. Succeeds with {plugin_installed, agent_detected}; a not-detected or not-connected outcome is an error envelope (code setup_incomplete, manual steps in the hint) with a nonzero exit.",
+     "synopsis": [
+      "hey setup grok [flags]"
+     ]
+    },
+    {
      "name": "omarchy",
      "path": "setup omarchy",
      "short": "Install hey into the Omarchy desktop",
-     "notes": "Only meaningful on Omarchy Linux. Writes to ~/.config/omarchy and ~/.local/share/applications; never edits Hyprland keybindings. The bar-plugin offer at sign-in never fires for an agent (machine output, HEY_NONINTERACTIVE, a non-TTY, or a --token/--cookie login), so this command is how an agent installs the plugin; it installs in every output format and fails with setup_failed on an incomplete outcome.",
+     "notes": "Only meaningful on Omarchy Linux. Writes to ~/.config/omarchy and ~/.local/share/applications; never edits Hyprland keybindings. The bar-plugin offer at sign-in never fires for an agent (machine output, HEY_NONINTERACTIVE, a non-TTY, or a --token login), so this command is how an agent installs the plugin; it installs in every output format and fails with setup_failed on an incomplete outcome.",
      "flags": [
       {
        "name": "no-notify",
@@ -3153,8 +3790,38 @@
    "path": "share",
    "short": "Get a sharing link for an email thread",
    "notes": "Accepts the topic_id from hey box view, hey label view, or hey search output. Returns the sharing link in the url field.",
+   "subcommands": [
+    {
+     "name": "list",
+     "path": "share list",
+     "short": "List the threads shared by link",
+     "notes": "Newest first, in the linked account --account selects, or the only linked account. Turn a link off with hey unshare <topic_id>. --page continues from the next_page cursor of an earlier listing.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (up to 100 pages)",
+       "default": "false"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey share list [flags]"
+     ],
+     "examples": [
+      "hey share list",
+      "hey share list --all --json"
+     ]
+    }
+   ],
    "synopsis": [
-    "hey share <thread-id> [flags]"
+    "hey share <thread-id> [flags]",
+    "hey share <command> [flags]"
    ],
    "examples": [
     "hey share 12345",
@@ -3359,8 +4026,8 @@
   {
    "name": "thread",
    "path": "thread",
-   "short": "Read, rename and annotate email threads",
-   "notes": "Subcommands: read, update, comment. Thread IDs come from hey box view. Use the same ID with hey reply or hey forward. hey thread comment adds a note everyone with access to the thread sees; it is never emailed.",
+   "short": "List, read, rename and annotate email threads",
+   "notes": "Subcommands: list, read, update, comment. Thread IDs come from hey box view, or from hey thread list for Sent, Spam, Trash and Everything. Box listings call the same value topic_id; use it with hey thread read, reply or forward. hey thread comment adds a note everyone with access to the thread sees; it is never emailed.",
    "subcommands": [
     {
      "name": "comment",
@@ -3395,6 +4062,48 @@
      "examples": [
       "hey thread comment 12345 -m \"Following up with accounting on this.\"",
       "hey thread comment 12345 --dry-run"
+     ]
+    },
+    {
+     "name": "list",
+     "path": "thread list",
+     "short": "List threads in a system view",
+     "notes": "Returns thread IDs, not box item IDs. Use topic_id with hey thread read, reply, forward, share, attachment list, and restore (a trashed thread has no box item ID). --page continues from the opaque next_page cursor of an earlier listing of the same view.",
+     "flags": [
+      {
+       "name": "all",
+       "desc": "Fetch all results (override --limit)",
+       "default": "false"
+      },
+      {
+       "name": "in",
+       "value": true,
+       "type": "string",
+       "desc": "View: sent, spam, trash, or everything",
+       "default": ""
+      },
+      {
+       "name": "limit",
+       "value": true,
+       "type": "int",
+       "desc": "Maximum number of threads to show",
+       "default": "0"
+      },
+      {
+       "name": "page",
+       "value": true,
+       "type": "string",
+       "desc": "Continue from a next_page cursor",
+       "default": ""
+      }
+     ],
+     "synopsis": [
+      "hey thread list [flags]"
+     ],
+     "examples": [
+      "hey thread list --in sent",
+      "hey thread list --in trash --limit 10",
+      "hey thread list --in everything --all --json"
      ]
     },
     {

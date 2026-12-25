@@ -2,10 +2,11 @@
 // `--account 5` can appear anywhere (before, between, or after the command words)
 // without their values being mistaken for command words.
 
-// HEY's persistent (global) flags, from `hey --help`. Only these three take a value.
-export const GLOBAL_VALUE_FLAGS = ["account", "jq", "base-url"];
+// HEY's persistent (global) flags, from `hey --help`.
+export const GLOBAL_VALUE_FLAGS = ["account", "jq", "base-url", "profile"];
+export const GLOBAL_VALUE_SHORTHANDS = ["-P"];
 export const GLOBAL_BOOLEAN_FLAGS = ["json", "quiet", "ids-only", "count", "markdown", "styled", "html", "stats", "verbose", "help"];
-export const GLOBAL_SHORTHANDS = ["-v", "-h"];
+export const GLOBAL_SHORTHANDS = ["-v", "-h", "-P"];
 
 // hey-axi's own flags. Never forwarded to HEY.
 export const AXI_BOOLEAN_FLAGS = ["allow-send", "allow-secret", "allow-destructive", "full", "interactive"];
@@ -16,7 +17,7 @@ export const AXI_VALUE_FLAGS = ["fields"];
 export const RAW_OUTPUT_FLAGS = ["ids-only", "count", "markdown", "html", "styled", "jq"];
 
 export function valueFlagSet(commands) {
-  const names = new Set([...GLOBAL_VALUE_FLAGS, ...AXI_VALUE_FLAGS].map((name) => `--${name}`));
+  const names = new Set([...[...GLOBAL_VALUE_FLAGS, ...AXI_VALUE_FLAGS].map((name) => `--${name}`), ...GLOBAL_VALUE_SHORTHANDS]);
   const walk = (nodes) => {
     for (const node of nodes || []) {
       for (const flag of node.flags || []) {
@@ -118,13 +119,16 @@ export function stripAxiFlags(argv) {
   return out;
 }
 
-// Value of a value flag (`--fields a,b` or `--fields=a,b`); the last one wins.
-export function flagValue(argv, name) {
+// Value of a value flag (`--fields a,b` or `--fields=a,b`, or `-P work`/`-Pwork`); the last one wins.
+export function flagValue(argv, name, shorthand) {
   let value;
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--") break;
     if (argv[i] === `--${name}`) value = argv[i + 1];
     else if (argv[i].startsWith(`--${name}=`)) value = argv[i].slice(name.length + 3);
+    else if (shorthand && argv[i] === `-${shorthand}`) value = argv[i + 1];
+    else if (shorthand && argv[i].startsWith(`-${shorthand}=`)) value = argv[i].slice(shorthand.length + 2);
+    else if (shorthand && argv[i].startsWith(`-${shorthand}`) && argv[i].length > shorthand.length + 1) value = argv[i].slice(shorthand.length + 1);
   }
   return value;
 }
@@ -136,7 +140,7 @@ export function flagLabel(flag) {
   return `--${flag.name}${short}${flag.value ? ` <${flag.type || "value"}>` : ""}`;
 }
 
-const GLOBAL_TYPES = { "--account": "string", "--jq": "string", "--base-url": "string", "--fields": "string" };
+const GLOBAL_TYPES = { "--account": "string", "--jq": "string", "--base-url": "string", "--profile": "string", "-P": "string", "--fields": "string" };
 const GO_DURATION = /^(0|([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+)$/;
 
 function typeError(name, type, value) {
@@ -155,9 +159,12 @@ function typeError(name, type, value) {
 //   choices:  the only values a flag takes
 //   together: flags that are only meaningful with each other
 export const FLAG_RULES = {
+  "account autoresponder": { choices: { "--audience": ["screened_only", "screened_and_new_contacts"] } },
   "contact deliver": { required: ["--to"], choices: { "--to": ["imbox", "feed", "papertrail", "screened-out"] } },
   "event delete": { choices: { "--apply-to": ["current", "future"] }, together: [["--occurrence", "--apply-to"]] },
   "event edit": { choices: { "--apply-to": ["current", "future"] }, together: [["--occurrence", "--apply-to"]] },
+  "message delete": { together: [["--thread", "--from"]] },
+  "thread list": { required: ["--in"], choices: { "--in": ["sent", "spam", "trash", "everything"] } },
 };
 
 // Every required flag of a command: marked "(required)" by HEY, or listed in FLAG_RULES.
