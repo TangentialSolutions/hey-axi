@@ -17,6 +17,8 @@ const EVENTS = ["id", "title", "starts_at", "ends_at"];
 const NAMED = ["id", "name"];
 
 export const LIST_FIELDS = {
+  // The HEY app's tools (hey-axi app tools): keep name, effect and description; input_schema with --fields/--full.
+  "app tools": ["name", "effect", "description"],
   box: POSTINGS,
   "box view": POSTINGS,
   label: POSTINGS,

@@ -201,6 +201,18 @@ export function translateFailure(result, context = {}) {
     const hint = envelope.hint ? cleanLine(String(envelope.hint)) : "";
     if (hint && !/^Run 'hey(-axi)? --help'/.test(hint)) failure.hint = hint;
     failure.help = usage ? fixFor(context, { usageError: true }) : help();
+    // hey app talks to the HEY app on this computer, not HEY's server: exit 6 is the
+    // app's door shut, exit 3 nobody signed in to the app. HEY's hint says what to do;
+    // the server-oriented next steps (network, auth login) would mislead.
+    if (!usage && typeof path === "string" && (path === "app" || path.startsWith("app "))) {
+      if (result.status === 6) {
+        failure.error = failure.error.replace(/^couldn't reach HEY: /, "couldn't reach the HEY app: ");
+        failure.help = [hint ? "Relay the hint to the user: the HEY app must be open, with \"Let Agents Use HEY\" on in its Settings" : "Open the HEY app on this computer, and turn on \"Let Agents Use HEY\" in its Settings (General)", "Then run the command again"];
+      } else if (result.status === 3) {
+        failure.error = failure.error === "not signed in to HEY" ? "nobody is signed in to the HEY app" : failure.error;
+        failure.help = ["Sign in to HEY in the HEY app on this computer, then run the command again"];
+      }
+    }
     if (refused) failure.help = ["HEY refused the request for the reason(s) above: fix what they name, then run the command again", ...failure.help];
     return { failure, exitCode: usage ? 2 : axiExitCode(result.status, code), warnings: warnings(found.prefix) };
   }

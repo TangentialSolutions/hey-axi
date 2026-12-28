@@ -78,6 +78,11 @@ test("every hey-axi command shown in the skill is a real command", () => {
       words.push(word);
     }
     if (words.length === 0) continue; // e.g. `hey-axi --help`
+    // hey-axi routes `app tools` / `app call` itself: HEY hides `hey app` from its catalog.
+    if (words[0] === "app") {
+      assert.ok(words.length === 1 || (words.length === 2 && ["tools", "call"].includes(words[1])), `${invocation}` + " is not an app command");
+      continue;
+    }
     const resolved = resolveCommand(commands, words);
     assert.ok(!resolved.error, `\`${invocation}\` → ${resolved.error}`);
   }

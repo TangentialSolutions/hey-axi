@@ -87,6 +87,21 @@ hey-axi move --help                        # usage, flags, examples, notes (no H
 - **Content-first.** `compose`, `reply`, `draft edit`, `journal write`, `contact note set` and `bulk-reply send` must be given their content (`--message`, `--message -` for stdin, or a positional) and are refused (exit 2) otherwise, so HEY never opens an editor.
 - hey-axi's own flags (`--allow-send`, `--allow-secret`, `--allow-destructive`, `--interactive`, `--fields`, `--full`) are never forwarded to HEY. Switches take no value: `--draft=false` or `--allow-send=false` is refused (exit 2) rather than guessed at.
 
+### The HEY app on this computer (read-only)
+
+HEY CLI v1.15.0 has a hidden `hey app` command that talks to the HEY app on this computer while "Let Agents Use HEY" is on in its Settings. hey-axi exposes it read-only:
+
+```bash
+hey-axi app tools                                  # what the app offers now: name, effect, description, with a count
+hey-axi app tools --fields name,effect,input_schema   # include each tool's arguments
+hey-axi app call <tool> '{"sender": 42}'            # run a tool whose effect is read
+hey-axi app call <tool> --arg sender=42             # or pass arguments as name=value pairs
+```
+
+- HEY registers `hey app` only when `HEY_EXPERIMENTAL` lists `app`. hey-axi adds `app` to `HEY_EXPERIMENTAL` for these two commands only, keeping anything already set, so other commands still go to HEY's server as before.
+- `hey-axi app call` lists the app's tools first and runs the tool only if it is listed with `effect: read`. A tool that is `reversible`, `reaches_people`, has no effect, or isn't offered is refused (exit 2) and never called. There is no opt-in that lifts this.
+- On a HEY older than v1.15.0 the error is `kind: hey_outdated`. If the app's door is shut (HEY exit 6) or nobody is signed in to the app (exit 3), the error keeps HEY's hint and says what to do in the HEY app.
+
 ### Errors and exit codes
 
 Errors are printed as structured TOON on stdout: `ok: false`, `error`, a `kind`, and, when HEY gave them, `code`, `hint` and `meta`, plus a `help` next step. HEY's error text is translated too: only its first meaningful line is kept, stack traces, panics and terminal escapes are dropped, and debug keys (`stack`, `trace`, …) are removed from `meta`. On success HEY's stderr notices (warnings, `next_page: …`) go to stderr without that noise.

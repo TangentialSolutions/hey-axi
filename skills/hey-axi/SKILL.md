@@ -107,6 +107,10 @@ Output includes HEY's breadcrumb hints as `help` lines (with your `--account` ca
 
 Everything is checked before HEY runs (exit 2, with the fix inline): unknown commands (with "did you mean"), unknown flags (the valid ones are listed), flags without a value, values of the wrong type (`--limit abc`), missing or extra arguments (quote multi-word text), missing required flags such as `move --to`. Global flags like `--account <id|all>` can go anywhere.
 
+## The HEY app on this computer (read-only)
+
+Before telling the person that something is for the HEY app, ask the app what it offers: `npx -y hey-axi app tools` lists its tools with each one's `effect` (`read`, `reversible` or `reaches_people`). `npx -y hey-axi app call <tool> [arguments-json]` (or `--arg name=value`) runs a tool only when its effect is `read`; hey-axi refuses anything else (exit 2) and never calls it. Needs HEY CLI v1.15.0 or newer; hey-axi turns on HEY's experimental `hey app` for these commands itself.
+
 ## 5. Watching for changes
 
 `npx -y hey-axi watch` streams each event as it arrives (a TOON block per event, separated by blank lines; add `--json` for HEY's NDJSON, one line per event) until it's interrupted. Use bounded forms in agent sessions:
