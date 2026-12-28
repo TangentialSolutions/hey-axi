@@ -66,6 +66,7 @@ function usage(manifest) {
   lines.push(
     "  setup hooks — session start/end hooks for Claude Code, Codex and OpenCode (hey-axi's own)",
     "  setup scope — focus the home view in this directory on a box, label or search (hey-axi's own)",
+    "  app tools|call — ask the HEY app on this computer what it offers, and run its read tools (read-only; HEY CLI v1.15.0+)",
     "",
     "output (global flags may go anywhere on the line):",
     "  default               HEY's JSON envelope (data, summary, notice, breadcrumbs, meta) rendered as TOON",
@@ -194,9 +195,9 @@ function spawnErrorMessage(error) {
 }
 
 // Run HEY with captured output and no stdin. `extra` holds the format flags hey-axi adds.
-function runHey(args, extra = ["--json"]) {
+function runHey(args, extra = ["--json"], env = heyEnv()) {
   return new Promise((resolve) => {
-    const child = spawn(HEY, [...args, ...extra], { stdio: ["ignore", "pipe", "pipe"], env: heyEnv() });
+    const child = spawn(HEY, [...args, ...extra], { stdio: ["ignore", "pipe", "pipe"], env });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -230,9 +231,9 @@ function runHeyInteractive(args) {
 // Raw output (a script, a CSV, --ids-only ...): stdout is held until HEY exits, then
 // printed untouched on success. On failure nothing of HEY's is printed; the failure is
 // reported as a structured error on stdout instead.
-function runHeyRaw(args) {
+function runHeyRaw(args, env = heyEnv()) {
   return new Promise((resolve) => {
-    const child = spawn(HEY, args, { stdio: ["ignore", "pipe", "pipe"], env: heyEnv() });
+    const child = spawn(HEY, args, { stdio: ["ignore", "pipe", "pipe"], env });
     const release = forwardSignals(child);
     const out = [];
     let stderr = "";
@@ -340,7 +341,9 @@ if (args[0] === "setup" && args[1] === "scope") {
   fail(result, code);
 }
 
-const first = scanArgs(args, valueFlagSet(manifest.commands));
+const knownValueFlags = valueFlagSet(manifest.commands);
+knownValueFlags.add("--arg");
+const first = scanArgs(args, knownValueFlags);
 for (const [name, short] of [["account"], ["base-url"], ["profile", "P"]]) {
   const value = flagValue(args, name, short);
   if (value !== undefined) helpCarry.push(`--${name}`, shellWord(value));
@@ -357,6 +360,14 @@ if (first.words[0] === "setup" && first.words[1] === "hooks") {
   }
   const { output: result, code } = await setupHooks(first.flags);
   fail(result, code);
+}
+
+// `hey app tools` / `hey app call`: HEY's hidden, experimental door to the HEY app on this
+// computer (v1.15.0+). Not in HEY's `hey commands` catalog, so not in the manifest either;
+// hey-axi routes it itself and keeps it read-only.
+if (first.words[0] === "app") {
+  const { handleApp } = await import("./app.js");
+  await handleApp(args, first, { runHey, runHeyRaw, fail, output, writeWarnings, heyEnv, manifest });
 }
 
 if (first.words.length === 0) {

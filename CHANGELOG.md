@@ -4,6 +4,9 @@ All notable changes to hey-axi. The format follows [Keep a Changelog](https://ke
 
 ## Unreleased
 
+### Added
+- **Read-only `app tools` and `app call`** (HEY CLI v1.15.0's hidden, experimental `hey app`, which talks to the HEY app on this computer): `hey-axi app tools` lists the tools the app offers, each with its `effect` (`read`, `reversible` or `reaches_people`), as a counted list showing `name`, `effect` and `description` (`input_schema` with `--fields` or `--full`). `hey-axi app call <tool> [arguments-json] [--arg name=value]` runs a tool only when the app lists it with effect `read`. hey-axi lists the tools first and refuses (exit 2, nothing called) any tool that is not `read`, has no effect, or is not offered; there is no opt-in that lifts this. HEY registers `hey app` only when `HEY_EXPERIMENTAL` lists `app`, so hey-axi adds `app` to `HEY_EXPERIMENTAL` for these commands only (keeping any value already set); other commands are unchanged. `hey app` is not in HEY's `hey commands` catalog, so the manifest and the drift check are unchanged. On a HEY without `hey app` the result is `kind: hey_outdated`; a shut door (exit 6) and nobody signed in to the app (exit 3) keep HEY's hint and point at the HEY app rather than the network or `auth login`.
+
 ## 0.3.6 (2026-12-24)
 
 Covers HEY CLI v1.14.0 and v1.15.0: drops removed `--cookie` sign-in, adds `restore`, named/app profile flags (`-P`/`--profile`, `profile …`), `thread list` system views, Accounts & Settings commands, and gates `message delete` as preview-only (`--dry-run`) unless `--allow-destructive` is passed. Sending rules are unchanged: nothing is sent without `--allow-send`, including from app profiles.
